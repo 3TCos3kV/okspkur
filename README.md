@@ -106,3 +106,9 @@ curl -i 'http://localhost:8080/api/bookings?page=1&size=5' -H 'Authorization: Be
 
 Полный контракт: [docs/api.md](docs/api.md).
 Машиночитаемое описание: [OpenAPI](src/main/resources/openapi/documentation.yaml).
+
+## Нагрузочное испытание ДЗ 2
+
+Тест k6 и полный порядок запуска на macOS: [load/README.md](load/README.md).
+В каталоге `load/` находятся сценарии смешанной нагрузки и тяжёлой операции, сбор ресурсов,
+проверка SQL и команды профилирования JVM. Код сервиса и схема базы для ДЗ 2 не оптимизируются.
