@@ -64,6 +64,13 @@ Docker Compose читает `.env` сам; внутри сети Docker серв
 После смены `DB_POOL_SIZE` или `JWT_SECRET` сервис пересоздаётся: `docker compose up -d --wait app`.
 Часовой пояс задан в `application.yaml`: Europe/Moscow.
 
+Расписание хранится в Redis 60 секунд. Ответ `/free-slots` сообщает состояние кеша заголовком
+`X-Schedule-Cache` (`BYPASS`, `MISS` или `HIT`). Для замера без кеша используй
+`SCHEDULE_CACHE_ENABLED=false docker compose up -d --wait app`.
+Успешная запись или отмена очищает сохранённые страницы специалиста и общую выдачу.
+При ручном пересоздании учебной базы очисти Redis проекта командой
+`docker compose exec -T redis redis-cli FLUSHDB`. Скрипт `load/run-step.sh` выполняет это перед прогревом каждой ступени.
+
 ## Проверка работоспособности
 
 Интерфейс: http://localhost:8080. Вход: `admin` / `demo`.
@@ -101,7 +108,7 @@ curl -i 'http://localhost:8080/api/bookings?page=1&size=5' -H 'Authorization: Be
 | POST /api/bookings                | тело: slotId, serviceId                                 | 201 BookingCard                           | 400, 401, 404, 409, 422 |
 | POST /api/bookings/{id}/cancel    | —                                                       | 200 BookingCard                           | 401, 404, 409           |
 | GET /api/services                 | —                                                       | 200 `[Service]`                           | 401                     |
-| GET /api/services/{id}/free-slots | from, to (обязательные), page=1, size=20 (1–100)        | 200 `{"items": [FreeSlot], "total": N}`   | 401, 404, 422           |
+| GET /api/services/{id}/free-slots | from, to (обязательные), specialistId, page=1, size=20 (1–100) | 200 `{"items": [FreeSlot], "total": N}` | 401, 404, 422 |
 | GET /api/summary                  | from, to (обязательные)                                 | 200 Summary                               | 401, 422                |
 
 Полный контракт: [docs/api.md](docs/api.md).

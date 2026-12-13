@@ -1,6 +1,7 @@
 package com.acute.presentation.routes
 
 import com.acute.application.BookingService
+import com.acute.presentation.RedisScheduleCache
 import com.acute.presentation.bookingFilter
 import com.acute.presentation.dto.CreateBookingRequest
 import com.acute.presentation.dto.PageDto
@@ -19,7 +20,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import java.time.ZoneId
 
-fun Route.bookingRoutes(bookings: BookingService, zone: ZoneId) {
+fun Route.bookingRoutes(bookings: BookingService, zone: ZoneId, scheduleCache: RedisScheduleCache?) {
     authenticate("jwt") {
         get("/api/bookings") {
             val filter = call.bookingFilter()
@@ -34,12 +35,16 @@ fun Route.bookingRoutes(bookings: BookingService, zone: ZoneId) {
         post("/api/bookings") {
             val request = call.receive<CreateBookingRequest>()
             val userId = call.userId()
-            val result = call.io { bookings.book(request.slotId, request.serviceId, userId) }
+            val result = call.io {
+                bookings.book(request.slotId, request.serviceId, userId)
+                    .also { scheduleCache?.invalidate(it.specialist.id) }
+            }
             call.respond(HttpStatusCode.Created, result.toDto(zone))
         }
         post("/api/bookings/{id}/cancel") {
             val id = call.entityId("Запись не найдена")
-            call.respond(call.io { bookings.cancel(id) }.toDto(zone))
+            val result = call.io { bookings.cancel(id).also { scheduleCache?.invalidate(it.specialist.id) } }
+            call.respond(result.toDto(zone))
         }
     }
 }

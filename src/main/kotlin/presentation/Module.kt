@@ -18,6 +18,7 @@ import com.acute.presentation.routes.scheduleRoutes
 import com.acute.presentation.routes.summaryRoutes
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationStopped
 import io.ktor.server.application.install
 import io.ktor.server.http.content.staticResources
 import io.ktor.server.plugins.calllogging.CallLogging
@@ -35,6 +36,7 @@ data class Components(
     val authenticator: Authenticator,
     val jwt: JwtConfig,
     val zone: ZoneId,
+    val scheduleCache: RedisScheduleCache? = null,
 )
 
 fun Application.module() {
@@ -52,10 +54,14 @@ fun Application.module() {
     val zone = ZoneId.of(config.property("app.zone").getString())
     val clock = Clock.systemUTC()
     val schedule = ExposedScheduleRepository(database, zone)
+    val scheduleCache = if (System.getenv("SCHEDULE_CACHE_ENABLED") == "true") {
+        RedisScheduleCache(System.getenv("SCHEDULE_REDIS_HOST") ?: "localhost")
+    } else null
+    if (scheduleCache != null) monitor.subscribe(ApplicationStopped) { scheduleCache.close() }
     configure(Components(
         BookingService(ExposedBookingRepository(database, zone), schedule, ExposedTransactionRunner(database), clock),
         ScheduleService(schedule), SummaryService(ExposedSummaryRepository(database, zone)),
-        Authenticator(findUserByLogin(database), jwt, clock), jwt, zone,
+        Authenticator(findUserByLogin(database), jwt, clock), jwt, zone, scheduleCache,
     ))
 }
 
@@ -67,8 +73,8 @@ fun Application.configure(components: Components) {
     configureStatusPages()
     routing {
         authRoutes(components.authenticator)
-        bookingRoutes(components.bookings, components.zone)
-        scheduleRoutes(components.schedule, components.zone)
+        bookingRoutes(components.bookings, components.zone, components.scheduleCache)
+        scheduleRoutes(components.schedule, components.zone, components.scheduleCache)
         summaryRoutes(components.summary)
         swaggerUI(path = "swagger", swaggerFile = "openapi/documentation.yaml")
         staticResources("/", "static")

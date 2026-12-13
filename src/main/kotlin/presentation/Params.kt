@@ -35,6 +35,12 @@ private fun ApplicationCall.date(name: String, required: Boolean): LocalDate? {
 
 fun ApplicationCall.period() = Period(checkNotNull(date("from", true)), checkNotNull(date("to", true)))
 
+fun ApplicationCall.specialistId(): Long? {
+    val value = request.queryParameters["specialistId"] ?: return null
+    return value.toLongOrNull()?.takeIf { it > 0 }
+        ?: throw Invalid("Параметр specialistId должен быть положительным целым числом")
+}
+
 fun ApplicationCall.bookingFilter(): BookingFilter {
     val status = when (val value = request.queryParameters["status"]) {
         null -> null
@@ -42,10 +48,7 @@ fun ApplicationCall.bookingFilter(): BookingFilter {
         "cancelled" -> BookingStatus.CANCELLED
         else -> throw Invalid("Неизвестный статус: $value")
     }
-    val value = request.queryParameters["specialistId"]
-    val specialistId = if (value == null) null else value.toLongOrNull()?.takeIf { it > 0 }
-        ?: throw Invalid("Параметр specialistId должен быть положительным целым числом")
-    return BookingFilter(status, specialistId, date("from", false), date("to", false))
+    return BookingFilter(status, specialistId(), date("from", false), date("to", false))
 }
 
 fun ApplicationCall.entityId(message: String): Long =

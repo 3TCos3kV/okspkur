@@ -166,6 +166,10 @@ paths:
       description: Слоты специалистов той же специальности, не короче услуги и без активной записи.
       parameters:
         - $ref: '#/components/parameters/Id'
+        - name: specialistId
+          in: query
+          description: ID специалиста. Без параметра возвращаются слоты всех подходящих специалистов.
+          schema: { type: integer, format: int64, minimum: 1, example: 1 }
         - name: from
           in: query
           required: true

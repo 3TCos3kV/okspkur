@@ -32,6 +32,7 @@ dependencies {
     implementation(libs.logback.classic)
     implementation(libs.postgresql)
     implementation(libs.bcrypt)
+    implementation(libs.jedis)
 
     testImplementation(kotlin("test-junit5"))
     testRuntimeOnly(libs.junit.launcher)

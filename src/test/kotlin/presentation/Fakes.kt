@@ -53,11 +53,11 @@ class FakeScheduleRepository : ScheduleRepository {
     override fun service(id: Long): Service? = services.find { it.id == id }
     override fun specialist(id: Long): Specialist? = specialists.find { it.id == id }
     override fun slotForUpdate(id: Long): Slot? = slots.find { it.id == id }
-    override fun freeSlots(service: Service, period: Period, page: PageRequest): Page<FreeSlot> {
+    override fun freeSlots(service: Service, period: Period, page: PageRequest, specialistId: Long?): Page<FreeSlot> {
         val taken = activeSlotIds()
         val matching = slots.filter {
             specialist(it.specialistId)?.specialty == service.specialty && it.durationMin >= service.durationMin &&
-                it.id !in taken && contains(period, it)
+                (specialistId == null || it.specialistId == specialistId) && it.id !in taken && contains(period, it)
         }.sortedWith(compareBy<Slot> { it.startsAt }.thenBy { it.id })
             .map { FreeSlot(it, checkNotNull(specialist(it.specialistId))) }
         val offset = page.offset.coerceAtMost(matching.size.toLong()).toInt()

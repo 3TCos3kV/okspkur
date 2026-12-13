@@ -168,6 +168,7 @@ async function bookScreen(params, version) {
     <label>Услуга<select name="serviceId" required>${services.map(service =>
       `<option value="${service.id}" ${String(service.id) === serviceId ? "selected" : ""}>
       ${escapeHtml(service.name)} · ${service.durationMin} мин.</option>`).join("")}</select></label>
+    <label>ID специалиста<input name="specialistId" type="number" min="1" value="${escapeHtml(params.get("specialistId"))}"></label>
     <label>С<input name="from" type="date" required value="${escapeHtml(from)}"></label>
     <label>По<input name="to" type="date" required value="${escapeHtml(to)}"></label>
     <button ${services.length ? "" : "disabled"}>Найти слоты</button></form><div id="slots"></div>`;
@@ -179,6 +180,7 @@ async function bookScreen(params, version) {
   });
   if (!params.get("serviceId")) return;
   const query = new URLSearchParams({ from, to, page: params.get("page") || "1", size: "20" });
+  if (params.get("specialistId")) query.set("specialistId", params.get("specialistId"));
   const result = await api("GET", `/api/services/${encodeURIComponent(serviceId)}/free-slots?${query}`);
   if (version !== screenVersion) return;
   document.getElementById("slots").innerHTML = `<div class="table-wrap"><table><thead><tr>

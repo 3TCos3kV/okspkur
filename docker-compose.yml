@@ -7,6 +7,15 @@ x-db-env: &db-env
   DB_SCHEMA: ivan_tikhonov
 
 services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
   db:
     image: postgres:16.15-alpine
     environment:
@@ -34,10 +43,13 @@ services:
       <<: *db-env
       DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
       JWT_SECRET: ${JWT_SECRET:-changeme}
+      SCHEDULE_CACHE_ENABLED: ${SCHEDULE_CACHE_ENABLED:-true}
+      SCHEDULE_REDIS_HOST: redis
     ports:
       - "${APP_PORT:-8080}:8080"
     depends_on:
       db: {condition: service_healthy}
+      redis: {condition: service_healthy}
     healthcheck:
       test: ["CMD-SHELL", "curl -fs -o /dev/null http://localhost:8080/"]
       interval: 3s

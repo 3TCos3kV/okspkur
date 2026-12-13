@@ -210,6 +210,21 @@ class ApiTest {
         assertEquals(setOf("id", "startsAt", "endsAt", "specialist"), slot.keys)
         assertEquals(2L, slot.getValue("id").jsonPrimitive.long)
     }
+    @Test fun `фильтр специалиста меняет и слоты и total`() = apiTest {
+        val path = "/api/services/1/free-slots?from=2026-10-01&to=2026-10-31&size=1"
+        val selected = get("$path&specialistId=1").json()
+        assertEquals(2L, selected.getValue("total").jsonPrimitive.long)
+        val specialist = selected.getValue("items").jsonArray.single().jsonObject.getValue("specialist").jsonObject
+        assertEquals(1L, specialist.getValue("id").jsonPrimitive.long)
+        val other = get("$path&specialistId=2").json()
+        assertEquals(0L, other.getValue("total").jsonPrimitive.long)
+        assertTrue(other.getValue("items").jsonArray.isEmpty())
+    }
+    @Test fun `неверный ID специалиста в расписании отвечает 422`() = apiTest {
+        get("/api/services/1/free-slots?from=2026-10-01&to=2026-10-31&specialistId=0").error(
+            HttpStatusCode.UnprocessableEntity, "Параметр specialistId должен быть положительным целым числом",
+        )
+    }
     @Test fun `услуги возвращаются по контракту`() = apiTest {
         val response = get("/api/services")
         assertEquals(HttpStatusCode.OK, response.status)

@@ -29,7 +29,12 @@ class ExposedBookingRepository(private val database: Database, private val zone:
             .orderBy(Slots.startsAt to SortOrder.DESC, Bookings.id to SortOrder.DESC)
             .limit(page.size).offset(page.offset)
             .map { BookingDetails(it.booking(), it.slot(), it.specialist(), it.service(), it.client()) }
-        val total = joined.selectAll().where { condition }.count()
+        val usesSlotFilter = filter.specialistId != null || filter.from != null || filter.to != null
+        val total = if (usesSlotFilter) {
+            Bookings.innerJoin(Slots).selectAll().where { condition }.count()
+        } else {
+            Bookings.selectAll().where { condition }.count()
+        }
         Page(items, total)
     }
 

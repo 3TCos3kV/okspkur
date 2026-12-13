@@ -11,7 +11,7 @@ interface ScheduleRepository {
     fun service(id: Long): Service?
     fun specialist(id: Long): Specialist?
     fun slotForUpdate(id: Long): Slot?
-    fun freeSlots(service: Service, period: Period, page: PageRequest): Page<FreeSlot>
+    fun freeSlots(service: Service, period: Period, page: PageRequest, specialistId: Long? = null): Page<FreeSlot>
 }
 interface BookingRepository {
     fun list(filter: BookingFilter, page: PageRequest): Page<BookingDetails>

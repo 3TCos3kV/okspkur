@@ -39,13 +39,16 @@ class ExposedScheduleRepository(private val database: Database, private val zone
         service: Service,
         period: Period,
         page: PageRequest,
+        specialistId: Long?,
     ): Page<FreeSlot> = dbTransaction(database) {
+        val specialistCondition = if (specialistId == null) "" else "AND s.specialist_id = ?"
         val conditions = """
             FROM slots s
             JOIN specialists sp ON sp.id = s.specialist_id
             WHERE sp.specialty = ?
               AND s.ends_at - s.starts_at >= make_interval(mins => ?)
               AND s.starts_at >= ? AND s.starts_at < ?
+              $specialistCondition
               AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.slot_id = s.id AND b.status = 'active')
         """.trimIndent()
         val args = listOf(
@@ -53,7 +56,7 @@ class ExposedScheduleRepository(private val database: Database, private val zone
             IntegerColumnType() to service.durationMin,
             Slots.startsAt.columnType to period.from.atStartOfDay(zone).toOffsetDateTime(),
             Slots.startsAt.columnType to period.to.plusDays(1).atStartOfDay(zone).toOffsetDateTime(),
-        )
+        ) + listOfNotNull(specialistId?.let { LongColumnType() to it })
         val items = checkNotNull(exec<List<FreeSlot>>(
             """
             SELECT s.id, s.specialist_id, s.starts_at, s.ends_at, sp.full_name, sp.specialty

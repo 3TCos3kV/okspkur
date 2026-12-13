@@ -21,6 +21,7 @@ if [ -e "$prefix.json" ]; then echo "Уже есть $prefix.json"; exit 2; fi
 
 echo 'Схема ivan_tikhonov будет заново наполнена рабочими данными.'
 docker compose run --rm seed working
+docker compose exec -T redis redis-cli FLUSHDB >/dev/null
 python3 load/prepare.py
 python3 load/resources.py idle
 pool=$(docker compose exec -T app printenv DB_POOL_SIZE | tr -d '\r')
